@@ -1,8 +1,11 @@
+import hashlib
 import re
 import uuid
+from datetime import datetime, timedelta
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, models, transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from bvdata.data.managers import GastroQuerySet
@@ -313,3 +316,40 @@ class Image(models.Model):
         blank=True,
     )
     description = models.CharField(max_length=256, blank=True, default="")
+
+
+class PublishedJson(models.Model):
+    """
+    Remembers when the content of a public JSON file last changed.
+
+    The date cannot come from the locations themselves: a deleted location leaves no
+    date behind, and a closed one drops out of the file by the passing of time.
+    """
+
+    location_type = models.CharField(
+        max_length=8, choices=LocationTypeChoices.choices, unique=True
+    )
+    digest = models.CharField(max_length=64)
+    changed = models.DateTimeField()
+
+    @classmethod
+    def last_changed(cls, location_type: str, content: str) -> datetime:
+        digest = hashlib.sha256(content.encode()).hexdigest()
+        known = cls.objects.filter(location_type=location_type, digest=digest).first()
+        if known:
+            return known.changed
+
+        # HTTP dates have no fractions of a second.
+        now = timezone.now().replace(microsecond=0)
+        with transaction.atomic():
+            published, _created = cls.objects.select_for_update().get_or_create(
+                location_type=location_type,
+                defaults={"digest": digest, "changed": now},
+            )
+            if published.digest != digest:
+                published.digest = digest
+                # Two changes within a second need different dates. Otherwise a client
+                # that has the first one would never get the second.
+                published.changed = max(now, published.changed + timedelta(seconds=1))
+                published.save()
+        return published.changed

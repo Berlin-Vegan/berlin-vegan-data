@@ -17,4 +17,4 @@ class GastroQuerySet(models.QuerySet):
         )
 
     def alphabetical(self):
-        return self.order_by(Lower("name"))
+        return self.order_by(Lower("name"), "pk")
