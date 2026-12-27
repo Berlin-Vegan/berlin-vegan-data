@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - ng
   pull_request:
     branches:
       - '*'
@@ -46,7 +47,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main'}}
+    if: ${{ github.event_name == 'push' }}
     needs: [backend, frontend-test-prod-build]
     uses: ./.github/workflows/build-push-images.yml
     secrets:

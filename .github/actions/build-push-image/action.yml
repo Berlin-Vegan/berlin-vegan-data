@@ -32,7 +32,8 @@ runs:
         images:  ${{ env.REGISTRY }}/${{ env.REPO }}/${{ inputs.imageType }}
         tags: |
           type=sha
-          type=raw,value=latest
+          # The production server runs 'latest', so only main may set it.
+          type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
     - name: Build and push Docker image without buildArgs
       if: ${{ inputs.buildArgs == '' }}
       uses: docker/build-push-action@v3
