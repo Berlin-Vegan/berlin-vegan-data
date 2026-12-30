@@ -24,6 +24,10 @@ docker-compose up -d
 ## Production deployment with docker
 You can find a production deployment example in this repository https://github.com/Berlin-Vegan/bvdata-deploy
 
+A push to branch `ng` runs the tests, builds the images and starts them on the new server
+(job `deploy` in [main.yml](.github/workflows/main.yml)). The job is skipped as long as the
+variable `BVDATA_DEPLOY_HOST` is not set.
+
 
 ### licence
 This software is licensed under GNU AFFERO GENERAL PUBLIC LICENSE Version 3. For more information read the [LICENSE FILE](https://github.com/Berlin-Vegan/berlin-vegan-data/blob/master/LICENSE)
